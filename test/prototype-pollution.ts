@@ -9,8 +9,16 @@ const inheritedNames = Object.getOwnPropertyNames(Object.prototype).filter(
 const sharedObjects = [Object.prototype, ...inheritedNames.map(name => Reflect.get({}, name))]
 const sharedKeys = sharedObjects.map(shared => Reflect.ownKeys(shared))
 
-// Returns the criteria, and fails if the parser changed their prototype or added a key to an object
-// that the whole process shares. Newer Node versions ignore a changed prototype in `deepEqual`.
+// Newer Node versions ignore a changed prototype in `deepEqual`, so this checks every level.
+const equalPrototypes = (value: unknown) => {
+  if (typeof value === 'object' && value !== null) {
+    equal(Object.getPrototypeOf(value), Object.prototype)
+    Object.values(value).forEach(equalPrototypes)
+  }
+}
+
+// Returns the criteria, and fails if the parser changed a prototype in them or added a key to an object
+// that the whole process shares.
 // Deletes each added key first, so that one failure does not break the other tests.
 const parseCriteria = (query: string | object) => {
   const { criteria } = qs2m(query)
@@ -20,7 +28,7 @@ const parseCriteria = (query: string | object) => {
     ),
   )
   deepEqual(addedKeys, [])
-  equal(Object.getPrototypeOf(criteria), Object.prototype)
+  equalPrototypes(criteria)
   return criteria
 }
 
@@ -37,6 +45,7 @@ test('prototype pollution', async t => {
       '__proto__<=1',
       '__proto__:in=1,2',
       '__proto__:or=1,2',
+      '__proto__%3D%3E1',
     ]) {
       await t1.test(field, () => {
         deepEqual(parseCriteria(`${field}&field=value`), { field: 'value' })
@@ -61,6 +70,13 @@ test('prototype pollution', async t => {
     })
     deepEqual(parseCriteria(JSON.parse('{"a":{"b":{"__proto__":{"polluted":"yes"},"c":"d"}}}')), {
       a: { b: { c: 'd' } },
+    })
+  })
+  await t.test('should keep a field whose name only contains __proto__', () => {
+    deepEqual(parseCriteria('__proto__x=1&my__proto__=2&__proto__.a=3'), {
+      __proto__x: 1,
+      my__proto__: 2,
+      '__proto__.a': 3,
     })
   })
   await t.test('should keep the prototype of the $or criteria', () => {

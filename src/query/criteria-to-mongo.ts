@@ -89,7 +89,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
         if (p) {
           // A field can have the name of an inherited property, such as `constructor`.
           // Merge only into an own value, because an inherited value is shared by the whole process.
-          if (!Object.hasOwn(criteria, p.key) || !criteria[p.key]) {
+          if (!Object.prototype.hasOwnProperty.call(criteria, p.key) || !criteria[p.key]) {
             criteria[p.key] = p.value
           } else {
             criteria[p.key] = Object.assign(criteria[p.key] as object, p.value)
