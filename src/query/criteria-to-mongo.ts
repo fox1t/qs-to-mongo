@@ -1,5 +1,9 @@
 import { regexpTest } from '../convert/get-typed-value'
-import { type FieldQueryCriteria, convertToMongoOperators } from '../convert/mongo-operators'
+import {
+  type FieldQueryCriteria,
+  assertAllowedName,
+  convertToMongoOperators,
+} from '../convert/mongo-operators'
 
 interface Options {
   ignore?: string[]
@@ -66,6 +70,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
           })
           .filter(Boolean)
       } else {
+        assertAllowedName(key)
         const queryObj = query[key]
         const deep =
           typeof queryObj === 'object' && !hasOrdinalKeys(queryObj as { [key: string]: unknown })
