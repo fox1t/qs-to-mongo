@@ -11,6 +11,18 @@ test('fulltext search parsing', async t => {
     const results = qs2m('q=BAZ', { fullTextFields: 'foo' })
     deepEqual(results.criteria, { $or: [{ foo: 'BAZ' }] })
   })
+  await t.test('should reject a dollar-prefixed search field before building criteria', () => {
+    const error = new Error('Use of the operator $status is forbidden to prevent NoSQL injections.')
+    throws(() => qs2m('q=active', { fullTextFields: '$status' }), error)
+    throws(() => qs2m('q=/two words/i', { fullTextFields: ['name', '$status'] }), error)
+  })
+  await t.test('should allow a custom $q parameter with an ordinary filter', () => {
+    const result = qs2m('$q=John&status=active', {
+      parameters: { q: '$q' },
+      fullTextFields: ['name'],
+    })
+    deepEqual(result.criteria, { $or: [{ name: 'John' }], status: 'active' })
+  })
   await t.test('should parse only top level q parameter', t2 => {
     const results = qs2m('foo.q=BAZ')
 

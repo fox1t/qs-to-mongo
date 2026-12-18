@@ -81,7 +81,7 @@ qs2m(query: string, options: {
 * `parserOptions`: options to pass to the query parser;
 * `dateFields`: fields that will be converted to `Date`. If no fields are passed, any valid date string will be converted to [ISOString](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString);
 * `objectIdFields`: fields that will be converted to [ObjectId](https://docs.mongodb.com/manual/reference/method/ObjectId/);
-* `fullTextFields`: fields that will be used as criteria when passing the `q` query parameter;
+* `fullTextFields`: fields to search with `q`. A search throws if a field name starts with `$`.
 * `parameters`: override default parameters used as query options ("fields", "omit", "sort", "offset", "limit", "q"). For example: {fields:'$fields', omit:'$omit', sort:'$sort', offset:'$offset', limit:'$limit'};
 * `maxLimit`: maximum limit that could be passed to the `limit` option.
 
@@ -149,6 +149,7 @@ Comma-separated values in equals or not-equals yield an `$`in` or `$nin` operato
 * Parameters without a value check that the field is present. For example, `foo&bar=10` yields `{foo: {$exists: true}, bar: 10}`.
 * Parameters prefixed with a _not_ (!) and without a value check that the field is not present. For example, `!foo&bar=10` yields `{foo: {$exists: false}, bar: 10}`.
 * Supports some of the named comparison operators ($type, $size and $all).  For example, `foo:type=string`, yeilds `{ foo: {$type: 'string} }`.
+* Field names that start with `$` are forbidden, and the `$where` operator is also forbidden. For example, `$where=bar`, `foo[$ne]=bar` and `foo:where=bar` all throw an error.
 * Support for forced string comparison; value in single or double quotes (`field='10'` or `field="10"`) would force a string compare. Allows for a string with an embedded comma (`field="a,b"`) and quotes (`field="that's all folks"`).
 * The parser drops `__proto__`, `constructor` and `prototype` with or without an operator.
   It also drops objects and arrays that become empty as a result.

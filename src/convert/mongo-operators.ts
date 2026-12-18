@@ -23,6 +23,14 @@ export interface FieldQueryCriteria {
   value: { [key: string]: Value } | Value | { [key: string]: Value }[]
 }
 
+// Throws if a field name starts with `$`, because MongoDB reads it as an operator.
+export function assertValidFieldName(key: string) {
+  const { fieldName } = parseQueryField(key)
+  if (fieldName.startsWith('$')) {
+    throw new Error(`Use of the operator ${fieldName} is forbidden to prevent NoSQL injections.`)
+  }
+}
+
 // Convert a key/value pair split at an equals sign into a mongo comparison.
 // Converts value Strings to Numbers or Booleans when possible.
 // for example:
