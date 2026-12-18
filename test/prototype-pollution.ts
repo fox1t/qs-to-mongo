@@ -1,4 +1,4 @@
-import { deepEqual, equal } from 'node:assert/strict'
+import { deepEqual, equal, ok } from 'node:assert/strict'
 import { test } from 'node:test'
 
 import qs2m from '../src'
@@ -106,7 +106,7 @@ test('prototype pollution', async t => {
       { a: { b: { c: 'd' } } },
     )
     for (const query of ['a[__proto__>]=1', 'a[constructor>]=1', 'a[prototype]=1']) {
-      deepEqual(parseUnpollutedCriteria(query), { a: {} })
+      deepEqual(parseUnpollutedCriteria(query), {})
     }
   })
   await t.test('should keep a field whose name only contains a prototype field', () => {
@@ -136,6 +136,36 @@ test('prototype pollution', async t => {
       next: 'http://localhost?limit=10&offset=30&a%5Bb%5D=c',
       last: 'http://localhost?limit=10&offset=90&a%5Bb%5D=c',
     })
+  })
+  await t.test('should keep the same filters when following pagination links', () => {
+    const result = qs2m('a[prototype]=1&b[c][prototype]=2&b[d]=3&status=active&offset=20&limit=10')
+    const expected = { b: { d: 3 }, status: 'active' }
+    deepEqual(result.criteria, expected)
+    const links = result.links('http://localhost', 95)
+    ok(links)
+    for (const link of [links.prev, links.first, links.next, links.last]) {
+      deepEqual(qs2m(new URL(link).search.slice(1)).criteria, expected)
+    }
+  })
+  await t.test('should preserve objects that were already empty in a parsed query', () => {
+    const query = { a: {}, b: { c: {}, d: { prototype: 'drop' } } }
+    deepEqual(parseUnpollutedCriteria(query), { a: {}, b: { c: {} } })
+  })
+  await t.test('should remove empty branches inside arrays and keep other entries in links', () => {
+    const result = qs2m({
+      a: [{ prototype: 'drop' }, { prototype: 'drop', name: 'keep' }],
+      b: [{ nested: { prototype: 'drop' } }],
+      limit: 10,
+      offset: 20,
+    })
+    const links = result.links('http://localhost', 95)
+    deepEqual(links, {
+      prev: 'http://localhost?a%5B0%5D%5Bname%5D=keep&limit=10&offset=10',
+      first: 'http://localhost?a%5B0%5D%5Bname%5D=keep&limit=10&offset=0',
+      next: 'http://localhost?a%5B0%5D%5Bname%5D=keep&limit=10&offset=30',
+      last: 'http://localhost?a%5B0%5D%5Bname%5D=keep&limit=10&offset=90',
+    })
+    deepEqual(result.criteria, qs2m({ a: [{ name: 'keep' }] }).criteria)
   })
   await t.test('should keep the prototype of the $or criteria', () => {
     deepEqual(parseUnpollutedCriteria('a:or=1&__proto__:or=/regex/'), { $or: { a: 1 } })

@@ -150,7 +150,9 @@ Comma-separated values in equals or not-equals yield an `$`in` or `$nin` operato
 * Parameters prefixed with a _not_ (!) and without a value check that the field is not present. For example, `!foo&bar=10` yields `{foo: {$exists: false}, bar: 10}`.
 * Supports some of the named comparison operators ($type, $size and $all).  For example, `foo:type=string`, yeilds `{ foo: {$type: 'string} }`.
 * Support for forced string comparison; value in single or double quotes (`field='10'` or `field="10"`) would force a string compare. Allows for a string with an embedded comma (`field="a,b"`) and quotes (`field="that's all folks"`).
-* Fields named `__proto__`, `constructor` or `prototype` are dropped, with or without an operator. For example, `__proto__>1&bar=10` yields `{bar: 10}`.
+* The parser drops `__proto__`, `constructor` and `prototype` with or without an operator.
+  It also drops objects and arrays that become empty as a result.
+  For example, `a[prototype]=1&bar=10` yields `{bar: 10}` on every page.
 
 ### Embedded documents
 Comparisons on embedded documents should use mongo's [dot notation](http://docs.mongodb.org/manual/reference/glossary/#term-dot-notation) instead of [qs](https://www.npmjs.com/package/qs) (Use `foo.bar=value` instead of `foo[bar]=value`) 'extended' syntax.
