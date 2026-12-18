@@ -149,7 +149,8 @@ Comma-separated values in equals or not-equals yield an `$`in` or `$nin` operato
 * Parameters without a value check that the field is present. For example, `foo&bar=10` yields `{foo: {$exists: true}, bar: 10}`.
 * Parameters prefixed with a _not_ (!) and without a value check that the field is not present. For example, `!foo&bar=10` yields `{foo: {$exists: false}, bar: 10}`.
 * Supports some of the named comparison operators ($type, $size and $all).  For example, `foo:type=string`, yeilds `{ foo: {$type: 'string} }`.
-* Field names that start with `$` are forbidden, and the `$where` operator is also forbidden. For example, `$where=bar`, `foo[$ne]=bar` and `foo:where=bar` all throw an error.
+* Field names that start with `$` are forbidden, and the `$where` operator is also forbidden.
+  For example, `$where=bar`, `foo[$ne]=bar` and `foo:where=bar` all throw an error.
 * Support for forced string comparison; value in single or double quotes (`field='10'` or `field="10"`) would force a string compare. Allows for a string with an embedded comma (`field="a,b"`) and quotes (`field="that's all folks"`).
 
 ### Embedded documents
