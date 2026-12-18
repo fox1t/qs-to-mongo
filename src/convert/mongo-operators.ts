@@ -1,5 +1,6 @@
 import type ObjectID from 'bson-objectid'
 import { getTypedValue, getTypedValues } from './get-typed-value'
+import { parseQueryField } from './query-field'
 
 interface Options {
   dateFields?: string[]
@@ -22,11 +23,11 @@ export interface FieldQueryCriteria {
   value: { [key: string]: Value } | Value | { [key: string]: Value }[]
 }
 
-// Throws if a field or an operator has the name of a forbidden operator.
-// MongoDB reads a field named `$where` as the operator, so both need the check.
-export function assertAllowedName(name: string) {
-  if (operatorsBlackList.indexOf(name) > -1) {
-    throw new Error(`Use of the operator ${name} is forbidden to prevent NoSQL injections.`)
+// Throws if a field name starts with `$`, because MongoDB reads it as an operator.
+export function assertValidFieldName(key: string) {
+  const { fieldName } = parseQueryField(key)
+  if (fieldName.startsWith('$')) {
+    throw new Error(`Use of the operator ${fieldName} is forbidden to prevent NoSQL injections.`)
   }
 }
 
@@ -45,7 +46,7 @@ export function convertToMongoOperators(
   { dateFields, objectIdFields }: Options = {},
 ) {
   const join = value === '' ? key : key.concat('=', value)
-  const parts = join.match(/^(!?[^><!=:]+)(?:=?([><]=?|!?=|:.+=)(.+))?$/)
+  const parts = parseQueryField(join).parts
   let parseDate = false
   let parseObjectId = false
 
@@ -93,10 +94,11 @@ export function convertToMongoOperators(
   } else if (op[0] === ':' && op[op.length - 1] === '=') {
     // f('key:op','value')
     op = `$${op.substr(1, op.length - 2)}`
-    assertAllowedName(op)
+    if (operatorsBlackList.indexOf(op) > -1) {
+      throw new Error(`Use of the operator ${op} is forbidden to prevent NoSQL injections.`)
+    }
     const array = parts[3].split(',').map(val => getTypedValue(val, { parseDate, parseObjectId }))
     if (op === '$or') {
-      assertAllowedName(_key)
       _value = array.length === 1 ? { [_key]: array[0] } : array.map(val => ({ [_key]: val }))
       _key = op
     } else {
@@ -116,7 +118,6 @@ export function convertToMongoOperators(
     }
   }
 
-  assertAllowedName(_key)
   const fieldQueryCriteria: FieldQueryCriteria = {
     key: _key,
     value: _value,
