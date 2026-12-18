@@ -1,6 +1,7 @@
 import qs from 'qs'
 import { queryCriteriaToMongo } from './query/criteria-to-mongo'
 import { parseQueryOptions } from './query/options-to-mongo'
+import { sanitizeQuery } from './query/sanitize-query'
 
 const defaultParameters = {
   fields: 'fields',
@@ -31,9 +32,11 @@ function qsToMongo(query: string | object, options: Options = {}) {
   let { dateFields, objectIdFields, fullTextFields } = options
   const parameters = { ...defaultParameters, ...options.parameters }
 
-  const queryString = (typeof query === 'string' ? parser.parse(query, parserOptions) : query) as {
-    [key: string]: unknown
-  }
+  const queryString = sanitizeQuery(
+    (typeof query === 'string' ? parser.parse(query, parserOptions) : query) as {
+      [key: string]: unknown
+    },
+  )
 
   const ignore = ([] as string[])
     .concat(typeof ignoredFields === 'string' ? [ignoredFields] : ignoredFields)

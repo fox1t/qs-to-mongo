@@ -1,5 +1,6 @@
 import type ObjectID from 'bson-objectid'
 import { getTypedValue, getTypedValues } from './get-typed-value'
+import { parseQueryField } from './query-field'
 
 interface Options {
   dateFields?: string[]
@@ -22,6 +23,14 @@ export interface FieldQueryCriteria {
   value: { [key: string]: Value } | Value | { [key: string]: Value }[]
 }
 
+// Throws if a field name starts with `$`, because MongoDB reads it as an operator.
+export function assertValidFieldName(key: string) {
+  const { fieldName } = parseQueryField(key)
+  if (fieldName.startsWith('$')) {
+    throw new Error(`Use of the operator ${fieldName} is forbidden to prevent NoSQL injections.`)
+  }
+}
+
 // Convert a key/value pair split at an equals sign into a mongo comparison.
 // Converts value Strings to Numbers or Booleans when possible.
 // for example:
@@ -37,7 +46,7 @@ export function convertToMongoOperators(
   { dateFields, objectIdFields }: Options = {},
 ) {
   const join = value === '' ? key : key.concat('=', value)
-  const parts = join.match(/^(!?[^><!=:]+)(?:=?([><]=?|!?=|:.+=)(.+))?$/)
+  const parts = parseQueryField(join).parts
   let parseDate = false
   let parseObjectId = false
 
