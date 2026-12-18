@@ -1,5 +1,6 @@
 import type ObjectID from 'bson-objectid'
 import { getTypedValue, getTypedValues } from './get-typed-value'
+import { parseQueryField } from './query-field'
 
 interface Options {
   dateFields?: string[]
@@ -37,7 +38,7 @@ export function convertToMongoOperators(
   { dateFields, objectIdFields }: Options = {},
 ) {
   const join = value === '' ? key : key.concat('=', value)
-  const parts = join.match(/^(!?[^><!=:]+)(?:=?([><]=?|!?=|:.+=)(.+))?$/)
+  const parts = parseQueryField(join).parts
   let parseDate = false
   let parseObjectId = false
 

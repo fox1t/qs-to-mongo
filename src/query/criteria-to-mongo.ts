@@ -21,10 +21,6 @@ const hasOrdinalKeys = (obj: { [key: string]: unknown }): boolean => {
   return true
 }
 
-// Matches a `__proto__` field, with or without a negation or an operator, such as `!__proto__` or `__proto__>1`.
-// The criteria never contain this field, because a later `Object.assign` of it would set a prototype.
-const protoField = /^!?__proto__(?:[><!=:]|$)/
-
 // Convert query parameters to a mongo query criteria.
 // for example {field1:"red","field2>2":""} becomes {field1:"red",field2:{$gt:2}}
 export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
@@ -34,9 +30,6 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
   const criteria: { [key: string]: unknown } = {}
   // check if dateFields is inside fullTExtFields and extend it
   for (const key of Object.keys(query)) {
-    if (protoField.test(key)) {
-      continue
-    }
     if (!ignore || ignore.indexOf(key) === -1 || key === qParameter) {
       // check here if key is q parameter
       if (key === qParameter) {
@@ -75,7 +68,11 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
       } else {
         const queryObj = query[key]
         const deep =
-          typeof queryObj === 'object' && !hasOrdinalKeys(queryObj as { [key: string]: unknown })
+          typeof queryObj === 'object' &&
+          queryObj !== null &&
+          (!hasOrdinalKeys(queryObj as { [key: string]: unknown }) ||
+            (Object.getPrototypeOf(queryObj) === Object.prototype &&
+              Object.keys(queryObj).length === 0))
         const p = deep
           ? {
               key: key,
@@ -87,7 +84,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
           : convertToMongoOperators(key, queryObj as string, { dateFields, objectIdFields })
 
         if (p) {
-          // A field can have the name of an inherited property, such as `constructor`.
+          // A field can have the name of an inherited property, such as `toString`.
           // Merge only into an own value, because an inherited value is shared by the whole process.
           if (!Object.prototype.hasOwnProperty.call(criteria, p.key) || !criteria[p.key]) {
             criteria[p.key] = p.value

@@ -274,6 +274,10 @@ test('query parsing', async t => {
         const results = qs2m('d=2016')
         deepEqual(results.criteria, { d: 2016 })
       })
+      await t2.test('should replace a falsy value with a later operator on the same field', () => {
+        deepEqual(qs2m('a=0&a>1').criteria, { a: { $gt: 1 } })
+        deepEqual(qs2m('a=null&a>1').criteria, { a: { $gt: 1 } })
+      })
     })
 
     await t1.test('.options', async t2 => {
