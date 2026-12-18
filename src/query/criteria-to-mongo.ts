@@ -1,5 +1,9 @@
 import { regexpTest } from '../convert/get-typed-value'
-import { type FieldQueryCriteria, convertToMongoOperators } from '../convert/mongo-operators'
+import {
+  type FieldQueryCriteria,
+  assertValidFieldName,
+  convertToMongoOperators,
+} from '../convert/mongo-operators'
 
 interface Options {
   ignore?: string[]
@@ -38,6 +42,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
         }
         criteria.$or = fullTextFields
           .map(field => {
+            assertValidFieldName(field)
             const regexp = regexpTest(query[key] as string)
             if (regexp?.[1]?.length) {
               const words = regexp[1].split(' ').filter(Boolean)
@@ -66,6 +71,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
           })
           .filter(Boolean)
       } else {
+        assertValidFieldName(key)
         const queryObj = query[key]
         const deep =
           typeof queryObj === 'object' && !hasOrdinalKeys(queryObj as { [key: string]: unknown })
