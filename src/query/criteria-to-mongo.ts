@@ -42,6 +42,7 @@ export function queryCriteriaToMongo<T extends { [key: string]: unknown }>(
         }
         criteria.$or = fullTextFields
           .map(field => {
+            assertValidFieldName(field)
             const regexp = regexpTest(query[key] as string)
             if (regexp?.[1]?.length) {
               const words = regexp[1].split(' ').filter(Boolean)

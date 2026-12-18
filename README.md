@@ -81,7 +81,7 @@ qs2m(query: string, options: {
 * `parserOptions`: options to pass to the query parser;
 * `dateFields`: fields that will be converted to `Date`. If no fields are passed, any valid date string will be converted to [ISOString](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString);
 * `objectIdFields`: fields that will be converted to [ObjectId](https://docs.mongodb.com/manual/reference/method/ObjectId/);
-* `fullTextFields`: fields that will be used as criteria when passing the `q` query parameter;
+* `fullTextFields`: fields to search with `q`. A search throws if a field name starts with `$`.
 * `parameters`: override default parameters used as query options ("fields", "omit", "sort", "offset", "limit", "q"). For example: {fields:'$fields', omit:'$omit', sort:'$sort', offset:'$offset', limit:'$limit'};
 * `maxLimit`: maximum limit that could be passed to the `limit` option.
 

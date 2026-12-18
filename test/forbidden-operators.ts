@@ -50,6 +50,7 @@ test('forbidden operators', async t => {
       ['$nor[0][a]=1', '$nor'],
       ['$jsonSchema[type]=object', '$jsonSchema'],
       ['$wherever=3', '$wherever'],
+      ['$status=active', '$status'],
       ['!$expr=1', '$expr'],
       ['$expr:or=1,2', '$expr'],
       ['a[$ne]=1', '$ne'],
